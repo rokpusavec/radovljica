@@ -366,7 +366,27 @@ new ResizeObserver(request).observe(stage);select(0);
 <script>
 (()=>{let sent=false;
  const q=new URLSearchParams(location.search);
- if(location.origin!=='https://rokpusavec.github.io'||navigator.globalPrivacyControl||navigator.doNotTrack==='1'||q.get('test')==='1')return;
+ if(location.origin!=='https://rokpusavec.github.io')return;
+ const privacyKey='radovljica.neStejMojihOdprtij.v1';
+ const choice=q.get('moj');
+ let excluded=choice==='1', persisted=false;
+ try{
+  if(choice==='1')localStorage.setItem(privacyKey,'1');
+  if(choice==='0')localStorage.removeItem(privacyKey);
+  persisted=localStorage.getItem(privacyKey)==='1';
+  excluded=excluded||persisted;
+ }catch{}
+ if(choice==='0')return;
+ if(excluded){
+  const hint=document.createElement('p');hint.className='measure-note';
+  hint.textContent=persisted?'Tvojih odprtij v tem brskalniku ne štejemo. ':'Tega odprtja ne štejemo. Izjeme v tem brskalniku ni bilo mogoče shraniti. ';
+  if(persisted){
+   const reset=document.createElement('a');reset.href='?moj=0';reset.textContent='Znova vklopi štetje.';reset.style.color='var(--accent)';hint.appendChild(reset);
+  }
+  document.querySelector('main')?.appendChild(hint);
+  return;
+ }
+ if(navigator.globalPrivacyControl||navigator.doNotTrack==='1'||q.get('test')==='1')return;
  function count(){
   if(sent||!loaded||document.visibilityState!=='visible')return;
   sent=true;watch.disconnect();
