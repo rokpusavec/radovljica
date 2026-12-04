@@ -164,6 +164,7 @@ select{font:inherit;min-height:44px;background:#20313e;color:var(--text);border:
 </section>
 <p class="help">Črtkane črte na tleh označujejo mere po tlorisu. Kotirani tlorisi prodajalne, skladišča, pisarne, pomožnega prostora, dostavne rampe, zadnjih prostorov, nadstreška in parkirišča so prikazani pod panoramami. Povleci za pogled naokrog. Zelene pike te peljejo naprej ali nazaj. Pike z obrobo preskočijo odsek, ki ni posnet. Na telefonu za povečavo uporabi dva prsta.</p>
 <p class="measure-note">Mere in površine so povzete po osnovnem listu idejnega tlorisa. Zunanje površine niso del notranje kvadrature. Površina parkirišča ne pomeni rezerviranih parkirnih mest.</p>
+<p class="measure-note">Za statistiko se beleži le skupno število odprtij, brez sledilnih piškotkov.</p>
 <noscript>Za interaktivni ogled odpri to datoteko v brskalniku z omogočenim JavaScriptom.</noscript>
 </main>
 <script>
@@ -361,5 +362,22 @@ can.addEventListener('wheel',e=>{if(!e.ctrlKey&&document.activeElement!==can)ret
 can.addEventListener('keydown',e=>{const m={ArrowLeft:[-.16,0],ArrowRight:[.16,0],ArrowUp:[0,.13],ArrowDown:[0,-.13]}[e.key];if(!m)return;e.preventDefault();yaw+=m[0];pitch=clamp(pitch+m[1],-1.55,1.55);request()});
 byId('plus').onclick=()=>zoom(.82);byId('minus').onclick=()=>zoom(1.2);byId('reset').onclick=()=>frame(scenes[active].yaw,scenes[active].pitch);
 new ResizeObserver(request).observe(stage);select(0);
+</script>
+<script>
+(()=>{let sent=false;
+ const q=new URLSearchParams(location.search);
+ if(location.origin!=='https://rokpusavec.github.io'||navigator.globalPrivacyControl||navigator.doNotTrack==='1'||q.get('test')==='1')return;
+ function count(){
+  if(sent||!loaded||document.visibilityState!=='visible')return;
+  sent=true;watch.disconnect();
+  let src=q.get('vir')==='oglas';
+  try{src=src||/(^|\.)nepremicnine\.net$/i.test(new URL(document.referrer).hostname)}catch{}
+  fetch('https://virtualni-ogled-radovljica.tranquilechidna4.chatgpt.site/api/vrata',{method:'POST',body:src?'1':'0',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true}).catch(()=>{});
+ }
+ const watch=new MutationObserver(count);
+ watch.observe(document.getElementById('status'),{attributes:true,attributeFilter:['hidden']});
+ document.addEventListener('visibilitychange',count);
+ count();
+})();
 </script>
 </body></html>
