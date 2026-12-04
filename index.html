@@ -378,12 +378,12 @@ new ResizeObserver(request).observe(stage);select(0);
  }catch{}
  if(choice==='0')return;
  if(excluded){
-  const hint=document.createElement('p');hint.className='measure-note';
+  const hint=document.createElement('p');hint.className='measure-note';hint.setAttribute('role','status');hint.style.cssText='padding:10px 12px;border:1px solid #6abda8;border-radius:8px;color:#a9f5d6;margin:0 0 12px;background:#1a3030';
   hint.textContent=persisted?'Tvojih odprtij v tem brskalniku ne štejemo. ':'Tega odprtja ne štejemo. Izjeme v tem brskalniku ni bilo mogoče shraniti. ';
   if(persisted){
    const reset=document.createElement('a');reset.href='?moj=0';reset.textContent='Znova vklopi štetje.';reset.style.color='var(--accent)';hint.appendChild(reset);
   }
-  document.querySelector('main')?.appendChild(hint);
+  document.querySelector('main')?.prepend(hint);
   return;
  }
  if(navigator.globalPrivacyControl||navigator.doNotTrack==='1'||q.get('test')==='1')return;
