@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Interaktivni ogled praznega poslovnega prostora v Radovljici.">
+<title>Radovljica | Ogled poslovnega prostora 360°</title>
+<style>
+:root{color-scheme:dark;--base:#0c141c;--panel:#17222c;--text:#f4f7f8;--soft:#b6c4ce;--accent:#a9f5d6;--border:#334553;font:16px/1.45 system-ui,sans-serif}
+*,*::before,*::after{box-sizing:border-box}body{margin:0;background:var(--base);color:var(--text)}
+main{max-width:1260px;margin:auto;padding:clamp(12px,3vw,34px)}
+header{display:flex;align-items:end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.kicker{margin:0 0 4px;color:var(--accent);font-size:.78rem;letter-spacing:.13em;text-transform:uppercase;font-weight:750}
+h1{font-size:clamp(1.55rem,4vw,2.4rem);line-height:1.13;letter-spacing:-.03em;margin:0}
+.badge{font-size:.82rem;border:1px solid var(--border);border-radius:999px;padding:4px 11px;color:var(--soft)}
+.tour{background:var(--panel);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+.stage{height:clamp(265px,64dvh,720px);position:relative;background:#27353d;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+.stage canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}
+.hud{position:absolute;inset:0;pointer-events:none}
+.pins{position:absolute;inset:0}
+.hotspot{position:absolute;translate:-50% -50%;pointer-events:auto;display:flex;align-items:center;gap:7px;white-space:nowrap;min-height:44px;background:#102029ed;color:#fff;border:1px solid #e6fbf2;border-radius:999px;padding:4px 12px 4px 5px;cursor:pointer;text-shadow:0 1px 3px #0008;box-shadow:0 4px 20px #0008;font-weight:750}
+.hotspot::before{content:'⌃';display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--accent);color:#12241d;font-size:1.35rem;line-height:1;padding-top:5px;text-shadow:none}
+.hotspot.street-pin{translate:none;left:12px;bottom:14px;top:auto;z-index:2}.hotspot.street-pin::before{background:var(--accent);color:#12241d;border:0}
+.hotspot:hover,.hotspot:focus-visible{background:#243c40}
+.hotspot.world-marker{display:grid;place-items:center;gap:4px;padding:0;translate:-50% -16px;background:none;border:0;box-shadow:none}
+.hotspot.world-marker.jump::before{background:var(--accent);color:#12241d;border:1px solid #e6fbf2}
+.hotspot.world-marker>span{padding:5px 9px;border-radius:20px;background:#102029ed;border:1px solid #e6fbf2;white-space:nowrap;box-shadow:0 3px 12px #0007}
+.status{position:absolute;inset:50% .75rem auto;text-align:center;text-shadow:0 1px 2px #000;font-weight:650;pointer-events:none}
+.controls{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:11px 12px;border-top:1px solid var(--border)}
+nav,.zoom{display:flex;gap:6px;flex-wrap:wrap}
+button{color:inherit;font:inherit}button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{border:1px solid var(--border);border-radius:8px;background:#20313e;min-height:42px;padding:5px 10px;cursor:pointer;font-weight:650}
+.btn[aria-current="true"]{color:#10251c;background:var(--accent);border-color:var(--accent)}
+.zoom .btn{min-width:42px}.help{color:var(--soft);font-size:.86rem;margin:10px 0 0}
+.scene{position:absolute;left:12px;top:12px;pointer-events:none;color:#fff;background:#102029df;border-radius:8px;padding:5px 9px;font-weight:690;text-shadow:0 1px 3px #0008}
+.scene{display:grid;max-width:calc(100% - 24px)}
+.measure{display:block;color:var(--accent);font-family:system-ui,sans-serif;font-size:.875rem;line-height:1.35;margin-top:3px;text-wrap:pretty}
+.measure-note{color:var(--soft);font-size:.875rem;margin:6px 0 0}
+[hidden]{display:none!important}
+@media(max-width:520px){header{margin-bottom:10px}.stage{height:clamp(285px,58dvh,520px)}.controls{padding:9px 8px;gap:6px}.zoom .btn{min-width:39px}.btn{font-size:.86rem}.hotspot{font-size:.84rem}}
+
+header{align-items:center}.tour{box-shadow:0 12px 35px #0005}.stage{height:clamp(305px,66dvh,780px)}.picker{display:grid;gap:4px;flex:0 1 270px}.picker label{color:var(--soft);font-size:.875rem}
+select{font:inherit;min-height:44px;background:#20313e;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:4px 11px;width:100%}
+#adjacent{padding:9px 12px 12px;gap:7px;align-items:center;border-top:1px solid var(--border)}#adjacent span{color:var(--soft);font-size:.875rem;margin-right:5px}
+.hotspot{max-width:calc(100% - 12px);white-space:normal;text-align:left;line-height:1.13}.hotspot::before{content:'·';flex:0 0 32px;padding-top:0;font-size:2rem}.hotspot.jump::before{background:#102029;color:var(--accent);border:2px solid var(--accent)}
+@media(max-width:520px){header .badge{display:none}.stage{height:clamp(300px,59dvh,530px)}.picker{flex-basis:100%}.controls{gap:9px}.scene{font-size:.85rem}#adjacent span{flex-basis:100%}}
+
+#dim-panel{border-top:1px solid var(--border);padding:14px;max-height:70vh;overflow:auto;background:#111c25}
+#dim-panel h2{margin:0 0 5px;font-size:1.12rem}
+#dim-panel p{margin:5px 0;color:var(--soft);font-size:.875rem}
+#dim-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:10px;margin:9px 0}
+.dim-card{border:1px solid var(--border);border-radius:11px;padding:10px;background:#17242e}
+.dim-card h3{margin:0;font-size:1rem}
+.dim-card .area{color:var(--accent);font-weight:750}
+.dim-card svg{display:block;width:100%;height:auto;max-height:180px;margin:6px auto}
+#dim-rear{border-top:1px solid var(--border);padding-top:8px}
+#dim-rear summary{cursor:pointer;font-weight:650;min-height:40px;padding:8px 0}
+#dim-catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:7px;line-height:1.35}
+#dim-catalog h3{grid-column:1/-1;font-size:1rem;margin:10px 0 4px}
+.dim-row{background:#20313e;border-radius:7px;padding:7px 9px;font-size:.90rem}
+.dim-row small{display:block;color:var(--soft);font-size:.84rem;margin-top:3px}
+#dim-toggle[aria-expanded="true"]{background:var(--accent);color:#152d23}
+
+.floor-marks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+.floor-marks path{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:10 7}
+.floor-marks .floor-shadow{stroke:#142321;stroke-width:6;opacity:.92}
+.floor-marks .floor-dash{stroke:#ccff82;stroke-width:3}
+.floor-marks text{font:750 15px system-ui,sans-serif;fill:#efffd9;stroke:#12231b;stroke-width:5;paint-order:stroke;stroke-linecap:round;stroke-linejoin:round;text-anchor:middle}
+@media(max-width:520px){.floor-marks text{font-size:13px}}
+
+.sale-dims{border-top:1px solid var(--border);padding:11px 13px;background:#111c25}
+.sale-dims strong{color:var(--text);font-size:1rem}
+.sale-dims p{margin:4px 0;font-size:.88rem;color:var(--soft)}
+.sale-dims b{color:var(--text)}.sale-dims details{margin-top:7px}.sale-dims summary{cursor:pointer;color:var(--accent);padding:6px 0}
+.sale-dims svg{display:block;width:min(100%,720px);height:auto;margin:8px 0}
+
+.rear-plan{overflow-x:auto}.rear-plan img{display:block;width:100%;height:auto;min-width:800px;margin:6px auto}
+#office-plan svg,#aux-plan svg{width:min(100%,480px)}
+#ramp-plan img{min-width:540px;max-width:900px}
+#parking-plan img{min-width:560px;max-width:760px}
+#arcade-plan img{min-width:650px;max-width:950px}
+#sanitary-plan img{display:block;width:min(100%,520px);height:auto;margin:8px 0}
+#storage-plan img{min-width:680px;max-width:950px}
+</style>
+</head>
+<body>
+<main>
+<header><div><p class="kicker">Radovljica · Oddaja</p><h1>Poslovni prostor v 360°</h1></div><span class="badge">27 točk ogleda</span></header>
+<section class="tour" aria-label="Interaktivni ogled poslovnega prostora">
+<div class="stage" id="stage">
+<canvas id="pano" tabindex="0" aria-label="360-stopinjski pogled. Za vrtenje uporabi miško ali smerne tipke."></canvas>
+<svg id="floor-marks" class="floor-marks" aria-hidden="true"></svg><div class="hud"><div class="scene"><span id="name"></span><span class="measure" id="measure" hidden></span></div><div class="pins" id="pins"></div><div class="status" id="status" role="status">Nalagam pogled …</div></div>
+</div>
+<div class="controls">
+<div class="picker"><label for="stops">Izberi prostor ali točko</label><select id="stops"></select></div>
+<div class="zoom" aria-label="Povečava in pogled"><button class="btn" type="button" id="minus" aria-label="Oddalji">−</button><button class="btn" type="button" id="plus" aria-label="Približaj">+</button><button class="btn" type="button" id="reset">Začetni pogled</button><button class="btn" type="button" id="dim-toggle" aria-controls="dim-panel" aria-expanded="false">Mere X/Y</button></div>
+</div>
+<nav id="adjacent" aria-label="Sosednje točke"></nav>
+<section id="sale-dims" class="sale-dims" hidden aria-label="Kotirani tloris prodajalne">
+<svg viewBox="0 0 828 450" role="img" aria-label="Kote prodajalne po robovih. Zadnji rob je razdeljen na sedem odsekov. Levi in desni rob sta kotirana ločeno.">
+<path d="M92 72H494V89H547V72H692V325H624V366H92V228H106V206H92Z" fill="#204039" stroke="#90dbc2" stroke-width="2"/>
+<g fill="none" stroke="#adcabc" stroke-width="1.3"><path d="M92.0 30v28"/><path d="M194.9 30v28"/><path d="M226.8 30v28"/><path d="M297.6 30v28"/><path d="M321.2 30v28"/><path d="M484.3 30v28"/><path d="M538.6 30v28"/><path d="M692.0 30v28"/><path d="M92 39H692M50 72V206M50 228V366M723 72V325M92 387H692"/><path d="M43 72h17"/><path d="M43 206h17"/><path d="M43 228h17"/><path d="M43 366h17"/><path d="M713 72h20M713 325h20M92.0 378v17 M263.6 378v17 M316.7 378v17 M346.0 378v17 M399.2 378v17 M431.1 378v17 M484.3 378v17 M537.2 378v17 M590.4 378v17 M626.3 378v17 M677.8 378v17 M692.0 378v17 "/></g>
+<g fill="#eaf7ed" font-size="13" font-weight="680" font-family="system-ui,sans-serif">
+<text x="390.0" y="18.0" text-anchor="middle">Zadnji rob – posamezne kote (m)</text>
+<text x="143.5" y="30.0" text-anchor="middle">4,36</text><text x="210.8" y="30.0" text-anchor="middle">1,35</text><text x="262.2" y="30.0" text-anchor="middle">3,00</text><text x="309.4" y="30.0" text-anchor="middle">1,00</text><text x="402.7" y="30.0" text-anchor="middle">6,91</text><text x="511.4" y="30.0" text-anchor="middle">2,30</text><text x="615.3" y="30.0" text-anchor="middle">6,50</text>
+<text x="38.0" y="142.0" text-anchor="end">7,82 m</text><text x="38.0" y="222.0" text-anchor="end">0,44 m</text><text x="38.0" y="305.0" text-anchor="end">7,95 m</text>
+<text x="737.0" y="204.0" text-anchor="start">14,39 m</text><text x="177.8" y="410" text-anchor="middle">7,26</text><text x="290.1" y="410" text-anchor="middle">2,25</text><text x="331.4" y="410" text-anchor="middle">1,24</text><text x="372.6" y="410" text-anchor="middle">2,25</text><text x="415.2" y="410" text-anchor="middle">1,35</text><text x="457.7" y="410" text-anchor="middle">2,25</text><text x="510.7" y="410" text-anchor="middle">2,24</text><text x="563.8" y="410" text-anchor="middle">2,25</text><text x="608.3" y="410" text-anchor="middle">1,52</text><text x="652.1" y="410" text-anchor="middle">2,18</text><text x="684.9" y="410" text-anchor="middle">0,60</text><text x="392" y="435" text-anchor="middle">Sprednji rob – zunanje kote (m)</text><text x="390.0" y="218.0" text-anchor="middle">PRODAJALNA · 405,43 m²</text><text x="390.0" y="240.0" text-anchor="middle">Višina 2,70 m</text>
+<text x="520.0" y="115.0" text-anchor="middle">izrez 1,48 m²</text><text x="638.0" y="342.0" text-anchor="middle">6,65 m²</text>
+</g></svg>
+</section>
+<section id="storage-plan" class="sale-dims rear-plan" hidden aria-label="Kotirani tloris skladišča">
+<img src="tlorisi-skladisce-izrez.png" width="712" height="171" alt="Kotirani tloris skladišča. Odprti del meri 38,04 m²; prikazane so posamezne kote ob stenah, pri vratih in stopnicah." loading="lazy">
+</section>
+<section id="office-plan" class="sale-dims" hidden aria-label="Kotirani tloris pisarne">
+<svg viewBox="0 0 480 405" role="img" aria-label="Pisarna: 10,38 kvadratnega metra. Vodoravno 2,70 metra. Levi rob 3,85 metra, desni rob 3,84 metra. Višina 2,70 metra.">
+<rect x="141" y="52" width="198" height="282" fill="#204039" stroke="#90dbc2" stroke-width="2.5"/>
+<g fill="none" stroke="#adcabc" stroke-width="1.5">
+<path d="M141 21v24m198-24v24M141 32h198m-198 0 7-4m-7 4 7 4m191-4-7-4m7 4-7 4M141 341v27m198-27v27m-198-12h198"/>
+<path d="M109 52h24m-24 282h24M120 52v282M348 52h25m-25 282h25M360 52v282"/>
+</g>
+<g fill="#eaf7ed" font-family="system-ui,sans-serif" text-anchor="middle" font-size="16" font-weight="680">
+<text x="240" y="24">2,70 m</text><text x="240" y="382">2,70 m</text>
+<text x="85" y="198">3,85 m</text><text x="395" y="198">3,84 m</text>
+<text x="240" y="166" fill="#a9f5d6">PISARNA</text><text x="240" y="201" font-size="23">10,38 m²</text><text x="240" y="232">Višina 2,70 m</text>
+</g></svg>
+</section>
+<section id="ramp-plan" class="sale-dims rear-plan" hidden aria-label="Kotirani tloris dostavne rampe">
+<img src="tlorisi-dostavna-rampa.png" width="1172" height="323" alt="Kotirani tloris dostavne rampe. Površina 13,74 m², vzdolžna mera 6,87 m, globina 2,01 m. Kota 10,04 m zajema tudi sosednji prostor." loading="lazy">
+</section>
+<section id="aux-plan" class="sale-dims" hidden aria-label="Kotirani tloris pomožnega prostora ob skladišču">
+<svg viewBox="0 0 450 435" role="img" aria-label="Pomožni prostor, 13,31 kvadratnega metra. Širina 2,21 metra, levi rob 6,02 metra, desni rob 6,03 metra. Višina prostora 2,70 metra.">
+<rect x="162" y="52" width="126" height="330" fill="#204039"/>
+<g fill="none" stroke="#90dbc2" stroke-width="2.5">
+<path d="M209 382H162V52H288V382H282"/>
+<path d="M282 382l-50 47m-23-47a73 73 0 0 0 23 47" stroke-width="1.3"/>
+</g>
+<g fill="none" stroke="#adcabc" stroke-width="1.4">
+<path d="M162 24v19m126-19v19m-126-12h126M131 52h22m-22 330h22m-12-330v330M297 52h22m-22 330h22m-11-330v330"/>
+<path d="M162 391v18m47-18v18m73-18v18M162 399h120"/>
+</g>
+<g fill="#eaf7ed" font-family="system-ui,sans-serif" text-anchor="middle" font-size="16" font-weight="680">
+<text x="225" y="22">2,21 m</text>
+<text x="108" y="210">6,02 m</text><text x="343" y="210">6,03 m</text>
+<text x="187" y="419" font-size="13">0,82 m</text><text x="250" y="419" font-size="13">1,30 m</text>
+<text x="225" y="173" fill="#a9f5d6" font-size="11.5">POMOŽNI PROSTOR</text>
+<text x="225" y="216" font-size="23">13,31 m²</text><text x="225" y="247" font-size="13">Višina 2,70 m</text>
+</g></svg>
+</section>
+<section id="sanitary-plan" class="sale-dims" hidden aria-label="Kotirani tloris hodnikov in zadnjih prostorov">
+<img src="tlorisi-zadnji-prostori.png" width="346" height="368" alt="Kotirani tloris sklopa: Hodnik pri stopnicah, Hodnik garderoba, WC moški, WC ženski, Čajna kuhinja, Pomožni prostor in Tuš." loading="lazy">
+</section>
+<section id="arcade-plan" class="sale-dims rear-plan" hidden aria-label="Kotirani tloris nadstreška ob glavnem vhodu">
+<img src="tlorisi-glavni-vhod-nadstresek.png" width="671" height="203" alt="Kotirani tloris glavnega vhoda in nadstreška. Nadstrešek ob vhodu meri 65,50 m²." loading="lazy">
+</section>
+<section id="parking-plan" class="sale-dims rear-plan" hidden aria-label="Kotirani tloris sprednjega parkirišča">
+<img src="tlorisi-sprednje-parkirisce.png" width="673" height="618" alt="Kotirani tloris sprednjega parkirišča. Osrednja površina, označena na tlorisu, je 300,56 m²." loading="lazy">
+</section>
+<section id="dim-panel" aria-labelledby="dim-heading" hidden>
+<h2 id="dim-heading"></h2><p id="dim-intro"></p><div id="dim-cards"></div>
+<details id="dim-rear"><summary>Zadnji prostori in sanitarije po tlorisu</summary><div id="dim-catalog"></div></details>
+</section>
+</section>
+<p class="help">Črtkane črte na tleh označujejo mere po tlorisu. Kotirani tlorisi prodajalne, skladišča, pisarne, pomožnega prostora, dostavne rampe, zadnjih prostorov, nadstreška in parkirišča so prikazani pod panoramami. Povleci za pogled naokrog. Zelene pike te peljejo naprej ali nazaj. Pike z obrobo preskočijo odsek, ki ni posnet. Na telefonu za povečavo uporabi dva prsta.</p>
+<p class="measure-note">Mere in površine so povzete po osnovnem listu idejnega tlorisa. Zunanje površine niso del notranje kvadrature. Površina parkirišča ne pomeni rezerviranih parkirnih mest.</p>
+<noscript>Za interaktivni ogled odpri to datoteko v brskalniku z omogočenim JavaScriptom.</noscript>
+</main>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const scenes=[{"id":278,"name":"Pogled z ulice","group":"Zunaj","yaw":0.588,"pitch":0.525,"links":[{"i":1,"u":0.534,"v":0.555,"label":"Sprednje parkirišče"},{"i":3,"u":0.645,"v":0.512,"label":"Glavni vhod","jump":true,"worldMarker":true}],"jpg":"panorame-278.jpg?v=2","plan":"parking"},{"id":277,"name":"Sprednje parkirišče","group":"Zunaj","yaw":0.705,"pitch":0.55,"links":[{"i":0,"u":0.941,"v":0.533,"label":"Pogled z ulice","jump":true,"worldMarker":true},{"i":2,"u":0.669,"v":0.557,"label":"Pod nadstreškom"},{"i":3,"u":0.743,"v":0.598,"label":"Glavni vhod","jump":true}],"jpg":"panorame-277.jpg?v=2","measure":{"area":"300,56 m²","kind":"Parkirišče","outside":true},"dim":["parking"],"plan":"parking"},{"id":276,"name":"Pod nadstreškom","group":"Zunaj","yaw":0.735,"pitch":0.515,"links":[{"i":1,"u":0.92,"v":0.558,"label":"Sprednje parkirišče"},{"i":3,"u":0.735,"v":0.56,"label":"Glavni vhod"}],"jpg":"panorame-276.jpg?v=2","measure":{"area":"65,50 m²","kind":"Arkada","outside":true},"dim":["arcade"],"plan":"arcade"},{"id":275,"name":"Glavni vhod","group":"Zunaj","yaw":0.741,"pitch":0.53,"links":[{"i":1,"u":0.21,"v":0.577,"label":"Sprednje parkirišče","jump":true},{"i":2,"u":0.49,"v":0.546,"label":"Pod nadstreškom"},{"i":4,"u":0.741,"v":0.568,"label":"Pri vhodu znotraj"},{"i":0,"u":0.247,"v":0.525,"label":"Pogled z ulice","jump":true,"worldMarker":true}],"jpg":"panorame-275.jpg?v=2","measure":{"area":"65,50 m²","kind":"Arkada","outside":true},"dim":["arcade"],"plan":"arcade"},{"id":274,"name":"Pri vhodu znotraj","group":"Prodajalna","yaw":0.657,"pitch":0.537,"links":[{"i":3,"u":0.328,"v":0.555,"label":"Glavni vhod"},{"i":5,"u":0.637,"v":0.597,"label":"Prodajalna · sredina"},{"i":6,"u":0.055,"v":0.574,"label":"Prodajalna · izložbe"}],"jpg":"panorame-274.jpg","measure":{"area":"405,43 m²","kind":"Prodajni prostor","height":"2,70 m"},"dim":["sales"]},{"id":271,"name":"Prodajalna · sredina","group":"Prodajalna","yaw":0.176,"pitch":0.537,"links":[{"i":4,"u":0.426,"v":0.568,"label":"Pri vhodu znotraj"},{"i":8,"u":0.15,"v":0.57,"label":"Prodajalna · zadnja stena"},{"i":7,"u":0.861,"v":0.561,"label":"Prodajalna · vzdolžna stran"},{"i":6,"u":0.294,"v":0.563,"label":"Prodajalna · izložbe"},{"i":11,"u":0.082,"v":0.575,"label":"Skladišče","worldMarker":true,"jump":true,"oneWay":true,"hint":"Vrata v skladišče so za stebrom"}],"jpg":"panorame-271.jpg","measure":{"area":"405,43 m²","kind":"Prodajni prostor","height":"2,70 m"},"dim":["sales"]},{"id":273,"name":"Prodajalna · izložbe","group":"Prodajalna","yaw":0.995,"pitch":0.537,"links":[{"i":4,"u":0.785,"v":0.55,"label":"Pri vhodu znotraj"},{"i":5,"u":0.907,"v":0.559,"label":"Prodajalna · sredina"},{"i":8,"u":0.016,"v":0.556,"label":"Prodajalna · zadnja stena"}],"jpg":"panorame-273.jpg","measure":{"area":"405,43 m²","kind":"Prodajni prostor","height":"2,70 m"},"dim":["sales"]},{"id":270,"name":"Prodajalna · vzdolžna stran","group":"Prodajalna","yaw":0.155,"pitch":0.537,"links":[{"i":5,"u":0.248,"v":0.551,"label":"Prodajalna · sredina"},{"i":9,"u":0.923,"v":0.556,"label":"Prodajalna · zadnji del"},{"i":11,"u":0.03,"v":0.493,"label":"Skladišče","worldMarker":true,"jump":true,"oneWay":true}],"jpg":"panorame-270.jpg","measure":{"area":"405,43 m²","kind":"Prodajni prostor","height":"2,70 m"},"dim":["sales"]},{"id":272,"name":"Prodajalna · zadnja stena","group":"Prodajalna","yaw":0.993,"pitch":0.537,"links":[{"i":5,"u":0.035,"v":0.561,"label":"Prodajalna · sredina"},{"i":6,"u":0.76,"v":0.556,"label":"Prodajalna · izložbe"},{"i":9,"u":0.328,"v":0.55,"label":"Prodajalna · zadnji del"},{"i":11,"u":0.331,"v":0.489,"label":"Skladišče","worldMarker":true,"jump":true,"oneWay":true}],"jpg":"panorame-272.jpg","measure":{"area":"405,43 m²","kind":"Prodajni prostor","height":"2,70 m"},"dim":["sales"]},{"id":269,"name":"Prodajalna · zadnji del","group":"Prodajalna","yaw":0.262,"pitch":0.537,"links":[{"i":7,"u":0.315,"v":0.555,"label":"Prodajalna · vzdolžna stran"},{"i":8,"u":0.176,"v":0.55,"label":"Prodajalna · zadnja stena"},{"i":10,"u":0.996,"v":0.543,"label":"V skladišče","jump":true}],"jpg":"panorame-269.jpg","measure":{"area":"405,43 m²","kind":"Prodajni prostor","height":"2,70 m"},"dim":["sales"]},{"id":255,"name":"Prehod pri skladišču","group":"Skladišče","yaw":0.851,"pitch":0.533,"links":[{"i":9,"u":0.052,"v":0.552,"label":"V prodajalno","jump":true},{"i":11,"u":0.847,"v":0.558,"label":"Skladišče"}],"jpg":"panorame-255.jpg","measure":{"area":"38,04 m²","kind":"Odprti del skladišča","height":"2,70 m"},"dim":["storage"],"plan":"storage"},{"id":256,"name":"Skladišče","group":"Skladišče","yaw":0.909,"pitch":0.534,"links":[{"i":10,"u":0.95,"v":0.556,"label":"Prehod pri skladišču"},{"i":12,"u":0.478,"v":0.553,"label":"Skladišče · pri stopnicah"},{"i":24,"u":0.221,"v":0.555,"label":"Na dostavno stran","jump":true},{"i":9,"u":0.883,"v":0.52,"label":"Prodajalna","worldMarker":true,"oneWay":true}],"jpg":"panorame-256.jpg","measure":{"area":"38,04 m²","kind":"Odprti del skladišča","height":"2,70 m"},"dim":["storage"],"plan":"storage"},{"id":257,"name":"Skladišče · pri stopnicah","group":"Skladišče","yaw":0.275,"pitch":0.531,"links":[{"i":11,"u":0.888,"v":0.552,"label":"Skladišče"},{"i":13,"u":0.169,"v":0.555,"label":"Pomožni prostor · vhod"},{"i":15,"u":0.462,"v":0.538,"label":"Vhod v pisarno"},{"i":17,"u":0.265,"v":0.541,"label":"Hodnik pri stopnicah"}],"jpg":"panorame-257.jpg","measure":{"area":"38,04 m²","kind":"Odprti del skladišča","height":"2,70 m"},"dim":["storage"],"plan":"storage"},{"id":260,"name":"Pomožni prostor · vhod","group":"Skladišče","yaw":0.797,"pitch":0.554,"links":[{"i":12,"u":0.255,"v":0.536,"label":"Skladišče · pri stopnicah"},{"i":14,"u":0.799,"v":0.57,"label":"Pomožni prostor · notranjost"}],"jpg":"panorame-260.jpg","plan":"aux","measure":{"kind":"Pomožni prostor","area":"13,31 m²","height":"2,70 m"}},{"id":261,"name":"Pomožni prostor · notranjost","group":"Skladišče","yaw":0.24,"pitch":0.535,"links":[{"i":13,"u":0.237,"v":0.551,"label":"Pomožni prostor · vhod"}],"jpg":"panorame-261.jpg","plan":"aux","measure":{"kind":"Pomožni prostor","area":"13,31 m²","height":"2,70 m"}},{"id":258,"name":"Vhod v pisarno","group":"Pisarna","yaw":0.51,"pitch":0.538,"links":[{"i":12,"u":0.09,"v":0.574,"label":"Skladišče · pri stopnicah"},{"i":16,"u":0.516,"v":0.563,"label":"Pisarna"},{"i":17,"u":0.237,"v":0.532,"label":"Hodnik pri stopnicah"}],"jpg":"panorame-258.jpg","plan":"office","measure":{"kind":"Pisarna","area":"10,38 m²","height":"2,70 m"}},{"id":259,"name":"Pisarna","group":"Pisarna","yaw":0.466,"pitch":0.53,"links":[{"i":15,"u":0.281,"v":0.55,"label":"Vhod v pisarno"}],"jpg":"panorame-259.jpg","dimRef":["13","23"],"plan":"office","measure":{"kind":"Pisarna","area":"10,38 m²","height":"2,70 m"}},{"id":262,"name":"Hodnik pri stopnicah","group":"Sanitarije","yaw":0.8,"pitch":0.536,"links":[{"i":12,"u":0.301,"v":0.558,"label":"Skladišče · pri stopnicah"},{"i":15,"u":0.347,"v":0.545,"label":"Vhod v pisarno"},{"i":18,"u":0.806,"v":0.546,"label":"Hodnik garderoba"}],"jpg":"panorame-262.jpg","dimRef":["11","16","25","24"],"plan":"sanitary"},{"id":263,"name":"Hodnik garderoba","group":"Sanitarije","yaw":0.79,"pitch":0.531,"links":[{"i":17,"u":0.3,"v":0.555,"label":"Hodnik pri stopnicah"},{"i":19,"u":0.79,"v":0.546,"label":"WC moški"}],"jpg":"panorame-263.jpg","dimRef":["11","16","25","24"],"plan":"sanitary"},{"id":264,"name":"WC moški","group":"Sanitarije","yaw":0.915,"pitch":0.595,"links":[{"i":18,"u":0.27,"v":0.552,"label":"Hodnik garderoba"},{"i":20,"u":0.821,"v":0.605,"label":"WC ženski","worldMarker":true}],"jpg":"panorame-264.jpg","dim":["25"],"measure":{"kind":"WC moški ob garderobi","area":"1,92 m²","height":"2,70 m"},"floorMarks":[{"label":"X 1,60 m","points":[[0.975,0.609],[0.009,0.612],[0.044,0.613]]},{"label":"Y 1,20 m","points":[[0.941,0.719],[0.955,0.667],[0.974,0.611]]}],"mobileFov":90,"plan":"sanitary"},{"id":265,"name":"WC ženski","group":"Sanitarije","yaw":0.012,"pitch":0.629,"links":[{"i":19,"u":0.238,"v":0.55,"label":"WC moški"},{"i":21,"u":0.763,"v":0.552,"label":"Čajna kuhinja"}],"jpg":"panorame-265.jpg","dim":["24"],"measure":{"kind":"WC ženski ob garderobi","area":"2,89 m²","height":"2,70 m"},"floorMarks":[{"label":"X 1,60 m","points":[[0.989,0.616],[0.015,0.616],[0.049,0.615]]},{"label":"Y 1,80 m","points":[[0.943,0.751],[0.965,0.696],[0.987,0.616]]}],"plan":"sanitary"},{"id":266,"name":"Čajna kuhinja","group":"Sanitarije","yaw":0.188,"pitch":0.532,"links":[{"i":20,"u":0.209,"v":0.548,"label":"WC ženski"},{"i":22,"u":0.094,"v":0.55,"label":"Pomožni prostor"}],"jpg":"panorame-266.jpg","dimRef":["8","20"],"plan":"sanitary"},{"id":267,"name":"Pomožni prostor","group":"Sanitarije","yaw":0.875,"pitch":0.542,"links":[{"i":21,"u":0.153,"v":0.553,"label":"Čajna kuhinja"},{"i":23,"u":0.872,"v":0.561,"label":"Tuš"}],"jpg":"panorame-267.jpg","dimRef":["13","23","9"],"plan":"sanitary"},{"id":268,"name":"Tuš","group":"Sanitarije","yaw":0.447,"pitch":0.548,"links":[{"i":22,"u":0.085,"v":0.56,"label":"Pomožni prostor"}],"jpg":"panorame-268.jpg","dimRef":["11","16"],"plan":"sanitary"},{"id":254,"name":"Zadnji vhod","group":"Dostava","yaw":0.383,"pitch":0.591,"links":[{"i":11,"u":0.548,"v":0.555,"label":"V skladišče","jump":true},{"i":25,"u":0.208,"v":0.57,"label":"Dostavna stran · ob stavbi"}],"jpg":"panorame-254.jpg?v=2","dim":["ramp"],"measure":{"kind":"Zunanja dostavna rampa","area":"13,74 m²","outside":true},"plan":"ramp"},{"id":253,"name":"Dostavna stran · ob stavbi","group":"Dostava","yaw":0.47,"pitch":0.534,"links":[{"i":24,"u":0.466,"v":0.555,"label":"Zadnji vhod"},{"i":26,"u":0.1,"v":0.551,"label":"Dostavna stran · dovoz"}],"jpg":"panorame-253.jpg?v=2","dim":["ramp"],"measure":{"kind":"Zunanja dostavna rampa","area":"13,74 m²","outside":true},"plan":"ramp"},{"id":252,"name":"Dostavna stran · dovoz","group":"Dostava","yaw":0.225,"pitch":0.53,"links":[{"i":25,"u":0.235,"v":0.555,"label":"Dostavna stran · ob stavbi"}],"jpg":"panorame-252.jpg?v=2"}];
+const dimensions={"sales":{"name":"Prodajni prostor","area":"405,43","note":"Posamezne kote so prikazane na tlorisu pod panoramo."},"storage":{"name":"Odprti del skladišča","area":"38,04","x":"4,24","y":"3,85","shape":"store","note":"X 4,24 m je ravni odsek ob rampi, Y 3,85 m je odsek ob stopnicah; ne gre za skupni gabarit. List 1: 38,04 m²; list 2: 38,02 m²."},"ramp":{"name":"Zunanja dostavna rampa","area":"13,74","x":"6,87","y":"2,01","shape":"ramp","note":"X po dolžini rampe ob fasadi, Y od fasade do roba."},"arcade":{"name":"Arkada","area":"65,50","x":"14,71","y":"4,64","shape":"ramp","note":"Kotirani vzdolžni odsek arkade in globina na levi strani."},"parking":{"name":"Sprednje parkirišče","area":"300,56","x":"18,27","y":"17,04","shape":"park","note":"Zunanji koti ob spodnjem in levem robu tlorisa; ne pomenijo rezerviranih mest."},"25":{"name":"WC moški ob garderobi","area":"1,92","x":"1,60","y":"1,20","ref":"25"},"24":{"name":"WC ženski ob garderobi","area":"2,89","x":"1,60","y":"1,80","ref":"24"},"8":{"name":"Kuhinja","area":"13,59","x":"3,51","y":"6,23","shape":"ell","ref":"8","note":"Kuhinja št. 8 je v sklopu, povezanem s skladiščem. X je zgornji rob; Y 6,23 m je odsek stene ob hladilnici, ne celotna globina prostora v obliki L."},"9":{"name":"Hladilnica","area":"13,31","x":"2,21","y":"6,02","ref":"9"},"11":{"name":"Garderoba / tuš","area":"12,17","x":"3,79","y":"4,05","shape":"ell","ref":"11","note":"Širina na zgornjem robu in globina na desnem robu."},"16":{"name":"Moška garderoba / tuš","area":"8,59","x":"3,84","y":"2,81","shape":"ell","ref":"16","note":"Razpona po kotiranem spodnjem in desnem robu."},"23":{"name":"Zadnji prostor, brez imena na načrtu","area":"4,24","x":"3,84","y":"1,11","ref":"23","note":"List 1: X po zgornjem ravnem odseku (3,84 m), Y po desnem robu (1,11 m)."},"13":{"name":"Prostor ob stopnicah, brez imena na načrtu","area":"10,38","x":"2,70","y":"3,84","ref":"13"},"21":{"name":"Toplotna črpalka","area":"5,95","x":"2,97","y":"2,01","ref":"21"},"10":{"name":"Spodaj odprto / zgoraj kurilnica","area":"12,66","ref":"10","x":"3,71","y":"3,86","shape":"ell","note":"Koti ob spodnjem in levem robu; manjši vrisani izrez je posebej označen kot prostor št. 27."},"27":{"name":"Manjši prostor, brez imena na načrtu","area":"1,20","ref":"27"},"20":{"name":"Kuhinja","area":"6,65","x":"2,21","y":"3,01","ref":"20","note":"Kuhinja št. 20 je v ločeno narisanem sanitarnem sklopu."},"12":{"name":"Garderoba","area":"10,92","x":"2,21","y":"4,93","ref":"12"},"17":{"name":"WC zaposleni","area":"7,38","x":"5,06","y":"1,46","ref":"17"},"18":{"name":"WC zaposleni M","area":"7,29","x":"5,06","y":"1,44","ref":"18"},"15":{"name":"WC obiskovalci","area":"9,00","ref":"15","x":"5,06","y":"2,38","shape":"ell","note":"X je zgornji rob, Y je desni rob; prostor je stopničast."},"22":{"name":"WC invalidi","area":"5,82","x":"2,92","y":"2,00","ref":"22"},"14":{"name":"WC obiskovalci M","area":"9,27","ref":"14","x":"5,07","y":"2,48","shape":"ell","note":"X je spodnji rob, Y je desni rob; prostor je stopničast."}};
+const tau=2*Math.PI;
+const wrap=a=>((a+.5)%1+1)%1-.5,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const stage=byId('stage'),pinBox=byId('pins'),status=byId('status'),stopBox=byId('stops');
+let can=byId('pano'),renderer,active=-1,yaw=0,pitch=0,fov=68,loaded=false,ticket=0,raf=0;const pointers=new Map(),cache=new Map();
+function makeGL(g){
+ const p=g.createProgram();
+ function shader(k,src){const s=g.createShader(k);g.shaderSource(s,src);g.compileShader(s);if(!g.getShaderParameter(s,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(s));g.attachShader(p,s)}
+ shader(g.VERTEX_SHADER,'attribute vec2 p;varying vec2 v;void main(){v=p;gl_Position=vec4(p,0.,1.);}');
+ shader(g.FRAGMENT_SHADER,'precision highp float;varying vec2 v;uniform sampler2D photo;uniform float a,b,t,aspect;void main(){vec3 k=normalize(vec3(v.x*t*aspect,v.y*t,1.));float j=k.y*cos(b)+k.z*sin(b),q=k.z*cos(b)-k.y*sin(b);float x=k.x*cos(a)+q*sin(a),z=q*cos(a)-k.x*sin(a);gl_FragColor=texture2D(photo,vec2(fract(.5+atan(x,z)/6.28318530718),.5-asin(clamp(j,-1.,1.))/3.14159265359));}');
+ g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p));g.useProgram(p);
+ const buf=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,buf);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);
+ const a=g.getAttribLocation(p,'p');g.enableVertexAttribArray(a);g.vertexAttribPointer(a,2,g.FLOAT,false,0,0);
+ const tex=g.createTexture();g.bindTexture(g.TEXTURE_2D,tex);
+ for(const [k,v] of [[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,v);
+ const uni=Object.fromEntries(['a','b','t','aspect'].map(k=>[k,g.getUniformLocation(p,k)]));
+ return {fast:true,load(im){const max=g.getParameter(g.MAX_TEXTURE_SIZE);let src=im;if(im.width>max){src=document.createElement('canvas');src.width=max;src.height=max/2;src.getContext('2d').drawImage(im,0,0,src.width,src.height)}g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,src)},draw(a,b,t,aspect){g.viewport(0,0,can.width,can.height);for(const [k,v] of Object.entries({a,b,t,aspect}))g.uniform1f(uni[k],v);g.drawArrays(g.TRIANGLES,0,3)}};
+}
+function makeCPU(out){
+ let source,W,H,target;
+ return {fast:false,load(im){const c=document.createElement('canvas');W=c.width=Math.min(2500,im.width);H=c.height=W/2;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(im,0,0,W,H);source=ctx.getImageData(0,0,W,H).data},
+ draw(a,b,t,aspect){const w=can.width,h=can.height;if(!target||target.width!==w||target.height!==h)target=out.createImageData(w,h);
+ const ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),xe=2*t*aspect/w,ye=2*t/h;
+ for(let j=0,k=0;j<h;j++){const y=(h*.5-j-.5)*ye,r=y*cb+sb,z=cb-y*sb;
+ for(let i=0;i<w;i++,k+=4){const x=(i+.5-w*.5)*xe;
+ let u=.5+Math.atan2(x*ca+z*sa,z*ca-x*sa)/tau;u-=Math.floor(u);
+ const v=.5-Math.asin(clamp(r/Math.hypot(x,y,1),-1,1))/Math.PI,o=4*(Math.min(H-1,Math.floor(v*H))*W+Math.min(W-1,Math.floor(u*W)));
+ target.data[k]=source[o];target.data[k+1]=source[o+1];target.data[k+2]=source[o+2];target.data[k+3]=255;
+ }}out.putImageData(target,0,0)}};
+}
+const dimToggle=byId('dim-toggle'),dimPanel=byId('dim-panel');
+function diagram(d){
+ if(!d.x||!d.y)return '';
+ const outlines={sales:'50,41 150,41 150,49 168,49 168,41 250,41 250,105 224,105 224,124 50,124',store:'50,41 250,41 250,92 233,92 233,124 50,124',ramp:'50,57 250,57 250,112 50,112',park:'50,41 250,41 250,105 239,124 50,124',ell:'50,41 250,41 250,124 103,124 103,94 50,94'};
+ const op=outlines[d.shape]||'50,41 250,41 250,124 50,124';
+ const y=d.shape==='ramp'?57:41,y2=d.shape==='ramp'?112:124;
+ const txt=(x,y,s,align='middle')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+align+'" dominant-baseline="middle">'+s+'</text>';
+ return '<svg viewBox="0 0 316 147" role="img" aria-label="Kotirni prikaz. X '+d.x+' metra. Y '+d.y+' metra."><polygon points="'+op+'" fill="#24463e" stroke="#90dbc2" stroke-width="1.5"/>'+
+ '<g stroke="#c0d7d2" fill="none" stroke-width="1.2"><path d="M50 33V17M250 33V17M50 27H250M50 27l6 -3m-6 3l6 3M250 27l-6 -3m6 3l-6 3M42 '+y+'H24M42 '+y2+'H24M31 '+y+'V'+y2+'m0 0l-3 -6m3 6l3 -6M31 '+y+'l-3 6m3 -6l3 6"/></g>'+
+ '<g fill="#f3faf7" font-size="13" font-weight="680">'+txt(150,13,'X '+d.x+' m')+txt(39,(y+y2)/2,'Y '+d.y+' m','start')+'</g></svg>';
+}
+function showDimensions(scene){
+ const exact=scene.dim||[], related=scene.dimRef||[], keys=exact.length?exact:related;
+ byId('dim-heading').textContent='Mere X/Y · '+scene.name;
+ byId('dim-intro').textContent=exact.length?'Kotirni prikaz po osnovnem tlorisu (shema ni v merilu).':related.length?'Spodaj so oznake bližnjih prostorov na tlorisu. Številke so iz tlorisa; ujemanje s to panoramo še ni potrjeno.':'Ta panorama nima zanesljivo določene mere. Podatki za zadnji del so v spodnjem seznamu.';
+ const host=byId('dim-cards');host.replaceChildren();
+ for(const key of keys){
+  const d=dimensions[key],card=document.createElement('article');card.className='dim-card';
+  const h=document.createElement('h3');h.textContent=d.ref?d.name+' · št. '+d.ref:d.name;card.append(h);
+  const a=document.createElement('div');a.className='area';a.textContent=d.area+' m²';card.append(a);
+  const svg=diagram(d);if(svg){const g=document.createElement('div');g.innerHTML=svg;card.append(g);}
+  if(d.note){const n=document.createElement('p');n.textContent=d.note;card.append(n);}
+  host.append(card);
+ }
+}
+const catalog=byId('dim-catalog');
+for(const [title,keys] of [['Zadnji del ob skladišču',['ramp','8','9','11','24','25','16','23','13','21','10','27']],['Ločeno narisan sanitarni sklop',['20','12','17','18','15','22','14']]]){
+ const h=document.createElement('h3');h.textContent=title;catalog.append(h);
+ for(const key of keys){const d=dimensions[key],row=document.createElement('div');row.className='dim-row';
+ row.textContent=(d.ref?d.ref+' · ':'')+d.name+' · '+d.area+' m²';
+ if(d.x&&d.y){const b=document.createElement('small');b.textContent='X '+d.x+' m · Y '+d.y+' m';if(d.note)b.textContent+=' · '+d.note;row.append(b);}catalog.append(row);}
+}
+let dimOpen=false;
+const planIds={sales:'sale-dims',storage:'storage-plan',office:'office-plan',ramp:'ramp-plan',aux:'aux-plan',sanitary:'sanitary-plan',arcade:'arcade-plan',parking:'parking-plan'};
+const planOpen={sales:false,storage:true,office:true,ramp:true,aux:true,sanitary:true,arcade:true,parking:true};
+const currentPlan=scene=>scene?.plan||(scene?.dim?.includes('sales')?'sales':null);
+function syncDimVisibility(scene){
+ const key=currentPlan(scene);
+ for(const [k,id] of Object.entries(planIds))byId(id).hidden=k!==key||!planOpen[k];
+ dimPanel.hidden=Boolean(key)||!dimOpen;
+ dimToggle.setAttribute('aria-controls',key?planIds[key]:'dim-panel');
+ dimToggle.setAttribute('aria-expanded',String(key?planOpen[key]:dimOpen));
+}
+dimToggle.onclick=()=>{
+ const scene=scenes[active],key=currentPlan(scene);
+ if(key)planOpen[key]=!planOpen[key];else dimOpen=!dimOpen;
+ syncDimVisibility(scene);
+ if(key?planOpen[key]:dimOpen)(key?byId(planIds[key]):dimPanel).scrollIntoView({block:key==='sales'?'start':'nearest'});
+};
+let gl;try{gl=can.getContext('webgl',{alpha:false,antialias:false});if(gl)renderer=makeGL(gl)}catch{}
+if(!renderer){if(gl){const repl=can.cloneNode();can.replaceWith(repl);can=repl}renderer=makeCPU(can.getContext('2d',{alpha:false}))}
+function pinHTML(scene){
+ pinBox.replaceChildren();
+ for(const h of scene.links){const b=document.createElement('button');b.type='button';b.className='hotspot';if(h.hint)b.title=h.hint;if(h.worldMarker){b.classList.add("world-marker");const caption=document.createElement("span");caption.textContent=h.label;b.append(caption)}else{b.textContent=h.label}b.hidden=true;b.onclick=()=>select(h.i,true);b.classList.toggle('jump',Boolean(h.jump));b.classList.toggle('street-pin',Boolean(h.pinned));pinBox.append(b);h.el=b;}
+}
+function project(u,v,t,w,h){
+ const a=wrap(u-.5-yaw/tau)*tau,b=(.5-v)*Math.PI;
+ const q=Math.cos(a)*Math.cos(b),y=Math.sin(b),x=Math.sin(a)*Math.cos(b);
+ const z=y*Math.sin(pitch)+q*Math.cos(pitch);if(z<=.08)return null;
+ const k=h/(2*t);
+ return [w/2+k*x/z,h/2-k*(y*Math.cos(pitch)-q*Math.sin(pitch))/z];
+}
+const floorSvg=byId('floor-marks'),svgNS='http://www.w3.org/2000/svg';
+function floorNode(tag,attrs){
+ const e=document.createElementNS(svgNS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));return e;
+}
+function ray(u,v){const a=(u-.5)*tau,b=(.5-v)*Math.PI,c=Math.cos(b);return [Math.sin(a)*c,Math.sin(b),Math.cos(a)*c]}
+function samplePath(uv){
+ const points=[];
+ for(let i=1;i<uv.length;i++){
+  const a=ray(...uv[i-1]),b=ray(...uv[i]),count=Math.max(9,Math.ceil(Math.acos(clamp(a.reduce((s,n,j)=>s+n*b[j],0),-1,1))*26));
+  for(let k=i===1?0:1;k<=count;k++){
+   const f=k/count,[x,y,z]=a.map((n,j)=>n+(b[j]-n)*f);
+   points.push([.5+Math.atan2(x,z)/tau,.5-Math.atan2(y,Math.hypot(x,z))/Math.PI]);
+  }
+ }
+ return points;
+}
+const floorData=scenes.map(s=>(s.floorMarks||[]).map(h=>({label:h.label,path:samplePath(h.points)})));
+function drawFloor(t,w,h){
+ floorSvg.replaceChildren();if(!floorData[active]?.length)return;
+ floorSvg.setAttribute('viewBox','0 0 '+w+' '+h);
+ const labels=[];
+ for(const mark of floorData[active]){
+  let path='',started=false,visible=[],prev,len=0;
+  for(const u of mark.path){
+   const z=project(...u,t,w,h);
+   if(!z||z[0]<-48||z[1]<-48||z[0]>w+48||z[1]>h+48){started=false;prev=null;continue}
+   path+=(started?'L':'M')+z[0].toFixed(1)+' '+z[1].toFixed(1)+' ';
+   if(z[0]>12&&z[0]<w-12&&z[1]>75&&z[1]<h-16){
+    visible.push(z);if(prev)len+=Math.hypot(z[0]-prev[0],z[1]-prev[1]);prev=z;
+   }else{prev=null}
+   started=true;
+  }
+  if(!path)continue;
+  floorSvg.append(floorNode('path',{d:path,class:'floor-shadow'}),floorNode('path',{d:path,class:'floor-dash'}));
+  if(len>21 && visible.length>=2){
+   const [px,py]=visible[Math.floor(visible.length/2)];
+   const x=clamp(px,55,w-55);let y=clamp(py+23,89,h-13);
+   if(labels.some(([xx,yy])=>Math.abs(xx-x)<105&&Math.abs(yy-y)<22))y=clamp(py-12,80,h-13);
+   for(const link of scenes[active].links){
+    const pin=link.el;if(pin.hidden)continue;
+    const px=parseFloat(pin.style.left),py=parseFloat(pin.style.top);
+    if(!Number.isFinite(px)||!Number.isFinite(py))continue;
+    const hh=(pin.offsetHeight||44)/2;
+    if(Math.abs(x-px)<pin.offsetWidth/2+57&&Math.abs(y-py)<hh+11){
+     y=py+hh+18<h-13?py+hh+18:Math.max(81,py-hh-16);
+    }
+   }
+   labels.push([x,y]);const el=floorNode('text',{x,y});el.textContent=mark.label;floorSvg.append(el);
+  }
+ }
+}
+function draw(){
+ raf=0;if(!loaded)return;
+ const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
+ const cap=renderer.fast?1800:(pointers.size?530:900);
+ const scale=Math.min(devicePixelRatio||1,2,cap/Math.max(w,h)),sw=Math.round(w*scale),sh=Math.round(h*scale);
+ if(can.width!==sw||can.height!==sh){can.width=sw;can.height=sh}
+ const t=Math.tan(fov*Math.PI/360);renderer.draw(yaw,pitch,t,w/h);
+ for(const pin of scenes[active].links){const b=pin.el;if(pin.pinned){b.hidden=false;continue}const xy=project(pin.u,pin.v,t,w,h);
+ b.hidden=!xy||xy[0]<10||xy[0]>w-10||xy[1]<23||xy[1]>h-23;if(!b.hidden){const half=b.offsetWidth/2+6;b.style.left=clamp(xy[0],half,Math.max(half,w-half))+'px';b.style.top=xy[1]+'px';}}
+ drawFloor(t,w,h);
+}
+function request(){if(!raf)raf=requestAnimationFrame(draw)}
+function frame(u,v){yaw=(u-.5)*tau;pitch=(.5-v)*Math.PI;fov=stage.clientWidth<600?(scenes[active]?.mobileFov||76):65;request()}
+function image(i){if(cache.has(i)){const old=cache.get(i);cache.delete(i);cache.set(i,old);return old}
+ const task=new Promise((ok,bad)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=bad;im.src=scenes[i].jpg});
+ cache.set(i,task);task.catch(()=>{if(cache.get(i)===task)cache.delete(i)});
+ while(cache.size>3)cache.delete(cache.keys().next().value);return task
+}
+const groups=new Map();
+for(const [i,s] of scenes.entries()){
+ if(!groups.has(s.group)){const g=document.createElement('optgroup');g.label=s.group;stopBox.append(g);groups.set(s.group,g);}
+ const o=document.createElement('option');o.value=String(i);o.textContent=s.name;groups.get(s.group).append(o);
+}
+stopBox.onchange=()=>select(Number(stopBox.value));
+function adjacent(scene){const box=byId('adjacent');box.replaceChildren();
+ const legend=document.createElement('span');legend.textContent='Od tu lahko greš:';box.append(legend);
+ for(const h of scene.links){const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=h.label;b.onclick=()=>select(h.i,true);box.append(b);}
+}
+async function select(i,focus=false){
+ const from=active,mine=++ticket,scene=scenes[i];active=i;loaded=false;floorSvg.replaceChildren();
+ status.hidden=false;status.textContent='Nalagam pogled …';can.style.opacity='.32';
+ pinHTML(scene);byId('name').textContent=scene.name+' · '+(i+1)+'/'+scenes.length;
+ const measure=byId('measure'),size=scene.measure;
+ measure.hidden=!size;measure.textContent=size?[size.kind+': '+size.area,size.height?'višina '+size.height:null,size.outside?'zunanja površina':null].filter(Boolean).join(' · '):'';
+ stopBox.value=String(i);adjacent(scene);showDimensions(scene);syncDimVisibility(scene);
+ frame(scene.yaw,scene.pitch);
+ try{const im=await image(i);if(mine!==ticket)return;renderer.load(im);loaded=true;status.hidden=true;can.style.opacity='1';request();if(focus)can.focus({preventScroll:true});}
+ catch{if(mine===ticket){status.hidden=false;status.textContent='Panorame ni bilo mogoče prikazati. Poskusi v Chromu, Edgeu ali Safariju.';}}
+}
+const zoom=f=>{fov=clamp(fov*f,32,104);request()};
+const span=()=>{const p=[...pointers.values()];return p.length===2?Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]):0};
+can.addEventListener('pointerdown',e=>{if(pointers.size>=2)return;can.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);request()});
+can.addEventListener('pointermove',e=>{const old=pointers.get(e.pointerId);if(!old)return;const d=span();pointers.set(e.pointerId,[e.clientX,e.clientY]);if(d>0&&span()>0){zoom(d/span());return}const scale=fov*Math.PI/(180*Math.max(160,stage.clientHeight));yaw-=(e.clientX-old[0])*scale;pitch=clamp(pitch+(e.clientY-old[1])*scale,-1.55,1.55);request()});
+for(const k of ['pointerup','pointercancel','lostpointercapture'])can.addEventListener(k,e=>{pointers.delete(e.pointerId);request()});
+can.addEventListener('wheel',e=>{if(!e.ctrlKey&&document.activeElement!==can)return;e.preventDefault();zoom(e.deltaY<0?.91:1.1)},{passive:false});
+can.addEventListener('keydown',e=>{const m={ArrowLeft:[-.16,0],ArrowRight:[.16,0],ArrowUp:[0,.13],ArrowDown:[0,-.13]}[e.key];if(!m)return;e.preventDefault();yaw+=m[0];pitch=clamp(pitch+m[1],-1.55,1.55);request()});
+byId('plus').onclick=()=>zoom(.82);byId('minus').onclick=()=>zoom(1.2);byId('reset').onclick=()=>frame(scenes[active].yaw,scenes[active].pitch);
+new ResizeObserver(request).observe(stage);select(0);
+</script>
+</body></html>
