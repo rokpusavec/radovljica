@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="sl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Moji ogledi | Radovljica</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111b23;color:#f0f8f6;font:17px/1.5 system-ui}.card{width:min(580px,calc(100% - 32px));margin:clamp(22px,9vw,100px) auto;padding:clamp(20px,5vw,36px);background:#1b2c37;border:1px solid #415a57;border-radius:16px}h1{font-size:clamp(30px,7vw,43px);line-height:1.12;margin:7px 0 15px}p{color:#c3d6d3}nav{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}a,button{padding:10px 15px;border-radius:8px;font:inherit;font-weight:650}a{background:#a9f5d6;color:#14251e}button{background:#263c49;color:#f0f8f6;border:1px solid #688076;cursor:pointer}a:focus-visible,button:focus-visible{outline:2px solid #a9f5d6;outline-offset:3px}[hidden]{display:none}
+</style>
+<main class="card">
+<div>RADOVLJICA · OGLED 360°</div>
+<h1>Moji ogledi</h1>
+<p id="status" role="status">Izjema še ni potrjena. Za nastavitev mora biti omogočen JavaScript.</p>
+<nav><a id="open" href="./?test=1">Odpri ogled</a><button type="button" id="toggle" hidden></button></nav>
+</main>
+<script>
+'use strict';
+const statusBox=document.getElementById('status'),button=document.getElementById('toggle'),openLink=document.getElementById('open');
+const key='radovljica.neStejMojihOdprtij.v1';
+function save(off){
+ try{
+  if(off)localStorage.setItem(key,'1');else localStorage.removeItem(key);
+  if((localStorage.getItem(key)==='1')!==off)throw Error('Preference not saved');
+  statusBox.textContent=off?'Potrjeno: tvojih odprtij v tem brskalniku ne štejemo. Lahko odpreš tudi navadno povezavo iz oglasa.':'Štetje v tem brskalniku je znova vklopljeno.';
+  openLink.href='./?v=4';
+  button.textContent=off?'Znova vklopi štetje':'Izklopi štetje';
+  button.onclick=()=>save(!off);
+  button.hidden=false;
+ }catch{
+  statusBox.textContent='Brskalnik ne dovoli shranjevanja izjeme. S spodnjo povezavo odpreš ogled brez štetja samo za ta obisk.';
+  openLink.href='./?test=1&v=4';
+  button.hidden=true;
+ }
+}
+save(true);
+</script>
+</html>
